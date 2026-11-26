@@ -1,0 +1,57 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dog API — породы собак</title>
+    <link rel="stylesheet" href="{% static 'dogs/styles.css' %}">
+</head>
+<body>
+<main class="container">
+    <h1>Породы собак</h1>
+    <p class="subtitle">Список пород и фотографии из Dog CEO API</p>
+
+    {% if error %}<p class="message error">{{ error }}</p>{% endif %}
+
+    <section class="panel">
+        <h2>Найти фотографии</h2>
+        <form method="get">
+            <label for="breeds">Введите породы через запятую</label>
+            <input id="breeds" name="breeds" value="{{ entered_breeds }}"
+                   placeholder="african, chow, dingo">
+            <button type="submit">Показать фотографии</button>
+        </form>
+    </section>
+
+    {% if breed_images %}
+    <section>
+        <h2>Фотографии выбранных пород</h2>
+        <div class="grid">
+            {% for item in breed_images %}
+            <article class="card">
+                <h3>{{ item.breed }}</h3>
+                {% if item.image_url %}
+                    <img src="{{ item.image_url }}" alt="Собака породы {{ item.breed }}">
+                {% else %}
+                    <p class="message error">{{ item.error }}</p>
+                {% endif %}
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <details class="panel">
+        <summary>Все породы (нумерованный список)</summary>
+        {% if breeds %}
+        <ol class="breed-list">
+            {% for breed in breeds %}<li>{{ breed }}</li>{% endfor %}
+        </ol>
+        {% else %}
+        <p>Список пород пока недоступен.</p>
+        {% endif %}
+    </details>
+</main>
+</body>
+</html>

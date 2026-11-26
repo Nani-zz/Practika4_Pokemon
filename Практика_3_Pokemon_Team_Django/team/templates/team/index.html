@@ -1,0 +1,107 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Команда Pokémon</title>
+    <link rel="stylesheet" href="{% static 'team/styles.css' %}">
+</head>
+<body>
+<main class="container">
+    <h1>Менеджер команды Pokémon</h1>
+    <p class="subtitle">Добавление, поиск, просмотр и тренировочный бой</p>
+
+    {% if message %}<p class="message {{ message_type }}">{{ message }}</p>{% endif %}
+    {% for error in team_errors %}<p class="message error">{{ error }}</p>{% endfor %}
+
+    <section class="panel">
+        <h2>Добавить покемона</h2>
+        <form method="post" class="inline-form">
+            {% csrf_token %}<input type="hidden" name="action" value="add">
+            <input name="name" placeholder="Например, pikachu" required>
+            <button type="submit">Добавить</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Найти покемона по имени</h2>
+        <form method="post" class="inline-form">
+            {% csrf_token %}<input type="hidden" name="action" value="search">
+            <input name="name" placeholder="Имя покемона" required>
+            <button type="submit">Найти</button>
+        </form>
+        {% if search_result %}
+        <article class="pokemon search-result">
+            {% if search_result.image %}<img src="{{ search_result.image }}" alt="{{ search_result.name }}">{% endif %}
+            <div>
+                <h3>{{ search_result.name }}</h3>
+                <p>Тип: {{ search_result.types|join:", " }}</p>
+                <p>Вес: {{ search_result.weight }} кг · Рост: {{ search_result.height }} м</p>
+                <p>Способности: {{ search_result.abilities|join:", " }}</p>
+            </div>
+        </article>
+        {% endif %}
+    </section>
+
+    <section>
+        <h2>Моя команда ({{ team|length }})</h2>
+        {% if team %}
+        <div class="grid">
+            {% for pokemon in team %}
+            <article class="card">
+                <div class="pokemon-heading">
+                    {% if pokemon.image %}<img src="{{ pokemon.image }}" alt="{{ pokemon.name }}">{% endif %}
+                    <div><h3>{{ pokemon.name }}</h3><span class="type">{{ pokemon.types|join:", " }}</span></div>
+                </div>
+                <p>Вес: {{ pokemon.weight }} кг</p>
+                <p>Рост: {{ pokemon.height }} м</p>
+                <p>Способности: {{ pokemon.abilities|join:", " }}</p>
+                <details>
+                    <summary>Характеристики</summary>
+                    <ul>{% for stat in pokemon.stats %}<li>{{ stat.name }}: {{ stat.value }}</li>{% endfor %}</ul>
+                    <p>Сумма характеристик: {{ pokemon.total_stats }}</p>
+                </details>
+                <form method="post">
+                    {% csrf_token %}<input type="hidden" name="action" value="remove">
+                    <input type="hidden" name="name" value="{{ pokemon.name }}">
+                    <button class="secondary" type="submit">Удалить из команды</button>
+                </form>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty">Команда пока пуста. Добавьте первого покемона.</p>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <h2>Тренировочный бой</h2>
+        <form method="post" class="battle-form">
+            {% csrf_token %}<input type="hidden" name="action" value="battle">
+            <label>Первый покемон
+                <select name="pokemon1" required>
+                    <option value="">Выберите покемона</option>
+                    {% for pokemon in team %}<option value="{{ pokemon.name }}">{{ pokemon.name }}</option>{% endfor %}
+                </select>
+            </label>
+            <label>Второй покемон
+                <select name="pokemon2" required>
+                    <option value="">Выберите покемона</option>
+                    {% for pokemon in team %}<option value="{{ pokemon.name }}">{{ pokemon.name }}</option>{% endfor %}
+                </select>
+            </label>
+            <button type="submit" {% if team|length < 2 %}disabled{% endif %}>Провести бой</button>
+        </form>
+        <p class="hint">Результат учебного боя определяется по сумме базовых характеристик (base stats) из PokéAPI.</p>
+        {% if battle_result %}
+        <div class="battle-result">
+            <p>{{ battle_result.first.name }}: {{ battle_result.first.total_stats }} очков</p>
+            <p>{{ battle_result.second.name }}: {{ battle_result.second.total_stats }} очков</p>
+            <h3>{% if battle_result.winner == "Ничья" %}Ничья!{% else %}Победитель: {{ battle_result.winner }}{% endif %}</h3>
+        </div>
+        {% endif %}
+    </section>
+</main>
+</body>
+</html>
